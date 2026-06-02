@@ -4,8 +4,8 @@ import requests
 from typing import List, Dict, Any, Optional, TypedDict, Annotated
 from datetime import datetime
 from dotenv import load_dotenv
-from langchain_mistralai import ChatMistralAI
-from langchain.tools import Tool
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.tools import Tool
 from langchain_community.tools import DuckDuckGoSearchRun
 from langgraph.graph import StateGraph, END, START
 from langgraph.prebuilt import ToolNode
@@ -41,10 +41,10 @@ class TaskManagementLangGraphAgent:
         """初始化 Agent"""
         self.user_id = user_id
 
-        # 初始化 Mistral LLM
-        self.llm = ChatMistralAI(
-            mistral_api_key=os.getenv("MISTRAL_API_KEY"),
-            model="open-mistral-nemo",
+        # 初始化 Gemini LLM
+        self.llm = ChatGoogleGenerativeAI(
+            google_api_key=os.getenv("GEMINI_API_KEY"),
+            model="gemini-2.5-flash",
             temperature=0.1,
             max_retries=2,
         )

@@ -1,8 +1,10 @@
 import React, { useState,useRef } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import '../css/ArticleReminder.css';
 import { Toast } from 'primereact/toast';
 
 export default function HabitsBuilding({ onClose, toastRef }) {
+    const { userId } = useAuth();
     const toast = useRef(null)
     const [name, setName] = useState('');
     const [frequency, setFrequency] = useState('medium');
@@ -19,7 +21,7 @@ export default function HabitsBuilding({ onClose, toastRef }) {
             return;
         }
 
-        const userId = "user123"; // 根據實際情況修改
+        // userId from useAuth()
         const url = `http://localhost:5000/api/users/${userId}/habit_building`;
 
         const payload = {

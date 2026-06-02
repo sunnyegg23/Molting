@@ -1,19 +1,20 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import Navbar from '../components/Navbar';
 import '../css/TaskOverview.css';
 import moment from 'moment';
 
 function GoalDetail() {
+    const { userId } = useAuth();
     const navigate = useNavigate();
     const { goalId } = useParams();
     const [goal, setGoal] = useState(null);
     const [tasks, setTasks] = useState([]);
     const [allTasks, setAllTasks] = useState([]);
     const [tasksByDate, setTasksByDate] = useState({});
-    const [error, setError] = useState(null); // 新增錯誤狀態
+    const [error, setError] = useState(null);
     const API_BASE_URL = 'http://localhost:5000/api';
-    const userId = "user123";
 
     useEffect(() => {
         const fetchGoalData = async () => {

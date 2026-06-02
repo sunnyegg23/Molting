@@ -1,8 +1,10 @@
 import React, {useState, useRef} from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import '../css/ArticleReminder.css';
 import { Toast } from 'primereact/toast';
 
 export default function ArticleReminder({ onClose, toastRef }) {
+    const { userId } = useAuth();
     const toast = useRef(null);
     const [name, setName] = useState('');
     const [date, setDate] = useState('');
@@ -18,8 +20,7 @@ export default function ArticleReminder({ onClose, toastRef }) {
             });
             return;
         }
-        // 這裡請根據你的 user_id 來源調整
-        const userId = "user123"; // 例如從 props 或 context 拿
+        // userId from useAuth()
         const url = `http://localhost:5000/api/users/${userId}/article_reminders`;
 
         // 將日期轉成 ISO 字串，後端可直接轉 Firestore date

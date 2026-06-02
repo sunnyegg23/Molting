@@ -1,10 +1,12 @@
 // Chatroom.js
 import React, { useState, useRef, useEffect } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import '../css/Chatroom.css';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 function Chatroom({ onClose, goalInfo = null }) {
+    const { userId: USER_ID } = useAuth();
     const [messages, setMessages] = useState([
         { id: 1, text: '你好！有什麼我能幫助你的嗎？', sender: 'bot', time: new Date() }
     ]);
@@ -12,9 +14,6 @@ function Chatroom({ onClose, goalInfo = null }) {
     const [isLoading, setIsLoading] = useState(false);
     const [chatHistory, setChatHistory] = useState([]);
     const messagesEndRef = useRef(null);
-
-    // 固定的用戶ID
-    const USER_ID = "user123";
     // API 基礎路徑
     const API_BASE_URL = 'http://localhost:5000/api';
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import { Calendar } from 'primereact/calendar';
 import { useParams, useNavigate } from 'react-router-dom';
 import "primereact/resources/themes/lara-light-cyan/theme.css";
@@ -10,6 +11,7 @@ import Chatroom from './Chatroom';
 import { Toast } from 'primereact/toast';
 
 function CalendarPage() {
+    const { userId } = useAuth();
     const toast = useRef(null);
     const { goalId } = useParams();
     const navigate = useNavigate();
@@ -154,7 +156,7 @@ function CalendarPage() {
         const fetchData = async () => {
             try {
                 setLoading(true);
-                const userId = "user123";
+                // userId from useAuth()
                 console.log('初始加載執行，goalId:', goalId);
                 isInitialLoad.current = true;
 
@@ -209,7 +211,7 @@ function CalendarPage() {
             const fetchData = async () => {
                 try {
                     setLoading(true);
-                    const userId = "user123";
+                    // userId from useAuth()
                     await fetchGoalData(userId, goalId);
                 } catch (error) {
                     console.error('資料獲取錯誤:', error);
@@ -468,7 +470,7 @@ function CalendarPage() {
             if (selectedGoal.tasks && Array.isArray(selectedGoal.tasks)) {
                 processTasksData(selectedGoal.tasks);
             } else {
-                const userId = "user123";
+                // userId from useAuth()
                 fetchGoalTasks(userId, newGoalId);
             }
 
@@ -514,7 +516,7 @@ function CalendarPage() {
                 return;
             }
 
-            const userId = "user123";
+            // userId from useAuth()
             const url = `${API_BASE_URL}/users/${userId}/goal_breakdown/${selectedGoalId}`;
             console.log('正在刪除目標:', url);
 
@@ -582,7 +584,7 @@ function CalendarPage() {
 
     const testApiConnection = async () => {
         try {
-            const userId = "user123";
+            // userId from useAuth()
             const url = `${API_BASE_URL}/users/${userId}/goal_breakdown_all`;
 
             console.log('測試API連接:', url);
@@ -709,12 +711,12 @@ function CalendarPage() {
                                         const habitId = value.replace('habit-', '');
                                         const habit = allHabits.find(h => h.id === habitId);
                                         if (habit) {
-                                            handleSelectedHabit(habit, "user123");
+                                            handleSelectedHabit(habit, userId);
                                         }
                                     } else {
                                         const goal = allGoals.find(g => g.id === value);
                                         if (goal) {
-                                            handleSelectedGoal(goal, "user123");
+                                            handleSelectedGoal(goal, userId);
                                         }
                                     }
                                 }}
@@ -790,7 +792,7 @@ function CalendarPage() {
                                                         onClick={async () => {
                                                             if (selectedGoalId) {
                                                                 const newStatus = task.status === 'completed' ? 'pending' : 'completed';
-                                                                const success = await updateTaskStatus("user123", selectedGoalId, task.id, newStatus);
+                                                                const success = await updateTaskStatus(userId, selectedGoalId, task.id, newStatus);
                                                                 if (success) {
                                                                     const updatedTasks = allTasks.map(t =>
                                                                         t.id === task.id ? { ...t, status: newStatus } : t

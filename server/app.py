@@ -6,22 +6,17 @@ from flask_cors import CORS
 import logging
 
 # 第一步：初始化 Firebase
-cred = credentials.Certificate("molting-llm-firebase-adminsdk-fbsvc-f5642adbc4.json")
+cred = credentials.Certificate("molting-llm-firebase-adminsdk-fbsvc-fd885c8215.json")
 firebase_admin.initialize_app(cred)
 db = firestore.client()
 
-# ====test====
-
 import requests
 import os
-from mistralai import Mistral
+from google import genai
 from dotenv import load_dotenv
 load_dotenv()
-api_key = os.getenv("MISTRAL_API_KEY")
-model = "open-mistral-7b"
-client = Mistral(api_key=api_key)
-
-# ====test====
+gemini_client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+GEMINI_MODEL = "gemini-2.5-flash"
 # 配置日誌
 logging.basicConfig(
     level=logging.INFO,
@@ -76,15 +71,15 @@ def generate_schedule():
 """
 
     try:
-        response = client.chat.complete(
-            model = model,
-            messages = [{"role": "user", "content": prompt}]
+        response = gemini_client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=prompt
         )
-        message = response.choices[0].message.content
+        message = response.text
         return jsonify({'schedule': message}), 200
 
     except Exception as e:
-        return jsonify({'error': f'呼叫 Mistral SDK 失敗: {str(e)}'}), 500
+        return jsonify({'error': f'呼叫 Gemini API 失敗: {str(e)}'}), 500
 
 if __name__ == '__main__':
     app.run(debug=True)

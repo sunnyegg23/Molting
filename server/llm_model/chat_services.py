@@ -1,14 +1,16 @@
 # llm_model/chat_services.py
 import os
 import json
-from mistralai import Mistral
+from google import genai
+from google.genai import types
 from flask import jsonify
 from dotenv import load_dotenv
 
 load_dotenv()
 
-# 初始化 Mistral 客戶端
-client = Mistral(api_key=os.getenv("MISTRAL_API_KEY"))
+# 初始化 Gemini 客戶端
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+GEMINI_MODEL = "gemini-2.5-flash"
 
 
 def get_chatbot_response(
@@ -64,26 +66,31 @@ def get_chatbot_response(
         chat_history = chat_history or []
 
         # 構建消息結構
-        messages = [{"role": "system", "content": system_prompt}]
+        contents = []
 
         # 添加聊天歷史
         for msg in chat_history:
-            if msg["role"] in ["user", "assistant"]:
-                messages.append(msg)
+            if msg["role"] == "user":
+                contents.append(types.Content(role="user", parts=[types.Part(text=msg["content"])]))
+            elif msg["role"] == "assistant":
+                contents.append(types.Content(role="model", parts=[types.Part(text=msg["content"])]))
 
         # 添加最新的用戶消息
-        messages.append({"role": "user", "content": user_message})
+        contents.append(types.Content(role="user", parts=[types.Part(text=user_message)]))
 
-        # 呼叫 Mistral API
-        response = client.chat.complete(
-            model="open-mistral-nemo",  # 或者您偏好的模型
-            messages=messages,
-            max_tokens=800,  # 增加token數以支援更長的格式化回覆
-            temperature=0.7
+        # 呼叫 Gemini API
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                max_output_tokens=800,
+                temperature=0.7,
+            )
         )
 
         # 獲取回覆
-        assistant_message = response.choices[0].message.content
+        assistant_message = response.text
 
         return {
             "response": assistant_message,
@@ -149,19 +156,19 @@ def get_task_helper_response(
         如果用戶詢問任務順序或規劃，請提供具體的排序建議，包括任務名稱、優先級和截止日期。
         """
 
-        # 調用 Mistral API
-        response = client.chat.complete(
-            model="open-mistral-nemo",
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_message}
-            ],
-            max_tokens=800,  # 增加token數以支援更長的格式化回覆
-            temperature=0.7
+        # 呼叫 Gemini API
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=user_message,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                max_output_tokens=800,
+                temperature=0.7,
+            )
         )
 
         # 獲取回覆
-        assistant_message = response.choices[0].message.content
+        assistant_message = response.text
 
         return {
             "response": assistant_message,

@@ -1,10 +1,12 @@
 //GoalBreakdown.js
 import React, { useState, useRef } from 'react';
 import { useNavigate } from "react-router-dom";
+import { useAuth } from '../contexts/AuthContext';
 import '../css/ArticleReminder.css';
 import { Toast } from 'primereact/toast';
 
 export default function GoalBreakdown({ onClose, toastRef }) {
+  const { userId } = useAuth();
   const toast = useRef(null);
   const [name, setName] = useState('');
   const [date, setDate] = useState('');
@@ -23,7 +25,7 @@ export default function GoalBreakdown({ onClose, toastRef }) {
       return;
     }
 
-    const userId = "user123";
+    // userId from useAuth()
     const url = `http://localhost:5000/api/users/${userId}/goal_breakdown`;
 
     const payload = {

@@ -1,37 +1,40 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 import Navbar from '../components/Navbar';
-import { Button } from 'primereact/button';
 import { Toast } from 'primereact/toast';
 
 function WorkingHabitsPage(){
+    const { userId, currentUser, isNewUser, completeSetup } = useAuth();
+    const navigate = useNavigate();
     const toast = useRef(null);
-    const [userId, setUserId] = useState('user123'); // 固定 userId
-    const [userType, setUserType] = useState('');
-    const [currentWorkingF, setCurrentWorkingF] = useState('');
-    const [idealWorkingF, setIdealWorkingF] = useState('');
-    const [learningType, setLearningType] = useState('');
-    const [optional, setOptional] = useState('');
+    const [workRole, setWorkRole] = useState('');
+    const [dailyTime, setDailyTime] = useState('');
+    const [taskPace, setTaskPace] = useState('');
+    const [learningResource, setLearningResource] = useState('');
+    const [focusAreas, setFocusAreas] = useState('');
     const [isLoading, setIsLoading] = useState(true);
-    const [selectedHabitId, setSelectedHabitId] = useState(''); // 用於更新時選擇的習慣ID
-    const [isEditing, setIsEditing] = useState(false); // 標記是否處於編輯模式
+    const [selectedHabitId, setSelectedHabitId] = useState('');
+    const [isEditing, setIsEditing] = useState(false);
 
-    // 頁面載入時自動獲取習慣列表
     useEffect(() => {
-      handleGetHabits();
+      if (isNewUser) {
+        setIsLoading(false);
+        setIsEditing(true);
+      } else {
+        handleGetHabits();
+      }
     }, []);
 
-    // 清空表單
     const resetForm = () => {
-      setUserType('');
-      setCurrentWorkingF('');
-      setIdealWorkingF('');
-      setLearningType('');
-      setOptional('');
+      setWorkRole('');
+      setDailyTime('');
+      setTaskPace('');
+      setLearningResource('');
+      setFocusAreas('');
       setSelectedHabitId('');
       setIsEditing(false);
     };
-
-    // 移除 handleCreateHabit 函數，因為已整合到 handleUpdateHabits 中
 
     const handleGetHabits = async () => {
       setIsLoading(true);
@@ -40,31 +43,17 @@ function WorkingHabitsPage(){
         const habits = await response.json();
 
         if (habits.length > 0) {
-          // 取得第一筆資料並直接填入表單
           const habit = habits[0];
           setSelectedHabitId(habit.id);
-          setUserType(habit.user_type || '');
-          setCurrentWorkingF(habit.current_working_F || '');
-          setIdealWorkingF(habit.ideal_working_f || '');
-          setLearningType(habit.learning_type || '');
-          setOptional(habit.optional || '');
+          setWorkRole(habit.user_type || '');
+          setDailyTime(habit.current_working_F || '');
+          setTaskPace(habit.ideal_working_f || '');
+          setLearningResource(habit.learning_type || '');
+          setFocusAreas(habit.optional || '');
           setIsEditing(false);
-
-          toast.current.show({
-            severity: 'info',
-            summary: '資料取得成功',
-            detail: '已載入您的習慣資料',
-            life: 3000
-          });
         } else {
-          // 沒有資料，保持表單空白
           resetForm();
-          toast.current.show({
-            severity: 'info',
-            summary: '暫無資料',
-            detail: '您還沒有建立任何習慣記錄',
-            life: 3000
-          });
+          setIsEditing(true);
         }
       } catch (error) {
         console.error('錯誤', error);
@@ -82,17 +71,10 @@ function WorkingHabitsPage(){
     const handleUpdateHabits = async () => {
       if (!isEditing) {
         setIsEditing(true);
-        toast.current.show({
-          severity: 'info',
-          summary: '編輯模式',
-          detail: '您現在可以修改習慣資料，完成後請點擊儲存',
-          life: 3000
-        });
         return;
       }
 
-      // 檢查必填欄位
-      if (!userType || !currentWorkingF || !idealWorkingF || !learningType) {
+      if (!workRole || !dailyTime || !taskPace || !learningResource) {
         toast.current.show({
           severity: 'warn',
           summary: '缺少資訊',
@@ -106,12 +88,13 @@ function WorkingHabitsPage(){
         user_id: userId,
         habit_id: selectedHabitId,
         working_habit_data: {
-          user_type: userType,
-          current_working_F: currentWorkingF,
-          ideal_working_f: idealWorkingF,
-          learning_type: learningType,
-          optional: optional,
-          updated_at: new Date().toISOString() // 添加更新時間
+          user_type: workRole,
+          current_working_F: dailyTime,
+          ideal_working_f: taskPace,
+          learning_type: learningResource,
+          optional: focusAreas,
+          display_name: currentUser?.displayName || '',
+          updated_at: new Date().toISOString()
         }
       };
 
@@ -132,7 +115,12 @@ function WorkingHabitsPage(){
           life: 3000
         });
 
-        // 重新獲取資料並退出編輯模式
+        if (isNewUser) {
+          completeSetup();
+          setTimeout(() => navigate('/'), 1000);
+          return;
+        }
+
         handleGetHabits();
         setIsEditing(false);
       } catch (error) {
@@ -145,528 +133,258 @@ function WorkingHabitsPage(){
       }
     };
 
-    // 此函數已移除，因為不再需要從列表中選擇習慣
+    const inputStyle = (editable) => ({
+      width: "100%",
+      padding: "12px 15px",
+      borderRadius: "8px",
+      border: "1px solid rgba(255, 255, 255, 0.2)",
+      backgroundColor: editable ? "rgba(255, 255, 255, 0.95)" : "rgba(255, 255, 255, 0.1)",
+      color: editable ? "#333" : "white",
+      fontSize: "15px",
+      transition: "all 0.3s ease",
+      outline: "none",
+      boxShadow: editable ? "0 2px 8px rgba(0, 0, 0, 0.1)" : "none",
+    });
+
+    const editable = isEditing || !selectedHabitId;
 
   return (
   <div className="CalendarPage">
     <Navbar />
     <Toast ref={toast} />
 
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "calc(100vh - 60px)", // 減去導航欄高度
-        width: "100%",
-        padding: "20px 0",
-        position: "relative",
-        zIndex: 1,
-      }}
-    >
-      {/* 裝飾背景元素 */}
-      <div
-        style={{
-          position: "absolute",
-          top: "10%",
-          left: "15%",
-          width: "200px",
-          height: "200px",
-          borderRadius: "50%",
-          background: "rgba(190, 104, 203, 0.1)",
-          filter: "blur(60px)",
-          zIndex: -1,
-        }}
-      ></div>
+    <div style={{
+      display: "flex", justifyContent: "center", alignItems: "center",
+      minHeight: "calc(100vh - 60px)", width: "100%", padding: "20px 0",
+      position: "relative", zIndex: 1,
+    }}>
+      <div style={{
+        position: "absolute", top: "10%", left: "15%", width: "200px", height: "200px",
+        borderRadius: "50%", background: "rgba(190, 104, 203, 0.1)", filter: "blur(60px)", zIndex: -1,
+      }}></div>
+      <div style={{
+        position: "absolute", bottom: "15%", right: "10%", width: "250px", height: "250px",
+        borderRadius: "50%", background: "rgba(110, 194, 185, 0.1)", filter: "blur(70px)", zIndex: -1,
+      }}></div>
 
-      <div
-        style={{
-          position: "absolute",
-          bottom: "15%",
-          right: "10%",
-          width: "250px",
-          height: "250px",
-          borderRadius: "50%",
-          background: "rgba(110, 194, 185, 0.1)",
-          filter: "blur(70px)",
-          zIndex: -1,
-        }}
-      ></div>
-
-      {/* 表單容器 */}
-      <div
-        style={{
-          width: "90%",
-          maxWidth: "900px",
-          background: "rgba(40, 44, 52, 0.7)",
-          backdropFilter: "blur(10px)",
-          borderRadius: "16px",
-          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.25)",
-          padding: "30px",
-          color: "white",
-          animation: "fadeIn 0.5s ease-out",
-        }}
-      >
-        <h1
-          style={{
-            fontSize: "28px",
-            fontWeight: "600",
-            textAlign: "center",
-            marginBottom: "30px",
-            color: "#fff",
-            textShadow: "0 2px 5px rgba(0, 0, 0, 0.2)",
-          }}
-        >
-          個人做事習慣紀錄
+      <div style={{
+        width: "90%", maxWidth: "900px", background: "rgba(40, 44, 52, 0.7)",
+        backdropFilter: "blur(10px)", borderRadius: "16px",
+        boxShadow: "0 10px 30px rgba(0, 0, 0, 0.25)", padding: "30px",
+        color: "white", animation: "fadeIn 0.5s ease-out",
+      }}>
+        <h1 style={{
+          fontSize: "28px", fontWeight: "600", textAlign: "center",
+          marginBottom: "8px", color: "#fff",
+        }}>
+          {isNewUser ? '歡迎！請先設定您的工作偏好' : '個人工作偏好設定'}
         </h1>
+        <p style={{
+          textAlign: "center", color: "rgba(255,255,255,0.6)",
+          fontSize: "14px", marginBottom: "30px",
+        }}>
+          這些資訊會幫助 AI 更精準地為您拆解專案任務
+        </p>
 
-        {/* 使用者 ID 區塊 */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: "25px",
-            backgroundColor: "rgba(255, 255, 255, 0.1)",
-            padding: "12px 20px",
-            borderRadius: "10px",
-          }}
-        >
+        {/* 使用者資訊 */}
+        <div style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          marginBottom: "25px", backgroundColor: "rgba(255, 255, 255, 0.1)",
+          padding: "12px 20px", borderRadius: "10px",
+        }}>
           <div style={{ display: "flex", alignItems: "center" }}>
             <span style={{ marginRight: "10px", fontSize: "18px" }}>👤</span>
             <div>
-              <div
-                style={{
-                  fontSize: "13px",
-                  opacity: "0.8",
-                  marginBottom: "3px",
-                }}
-              >
-                使用者 ID
+              <div style={{ fontSize: "13px", opacity: "0.8", marginBottom: "3px" }}>
+                {currentUser?.displayName || '使用者'}
               </div>
-              <div style={{ fontWeight: "500" }}>{userId}</div>
+              <div style={{ fontWeight: "500", fontSize: "13px", opacity: "0.6" }}>
+                {currentUser?.email || ''}
+              </div>
             </div>
           </div>
-
           {isEditing && (
-            <div
-              style={{
-                backgroundColor: "rgba(100, 180, 100, 0.2)",
-                padding: "6px 12px",
-                borderRadius: "20px",
-                fontSize: "13px",
-              }}
-            >
-              <span style={{ marginRight: "5px" }}>✏️</span>
-              編輯模式
+            <div style={{
+              backgroundColor: "rgba(100, 180, 100, 0.2)",
+              padding: "6px 12px", borderRadius: "20px", fontSize: "13px",
+            }}>
+              ✏️ 編輯模式
             </div>
           )}
         </div>
 
-        {/* 表單欄位 - 網格佈局 */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-            gap: "30px",
-          }}
-        >
-          {/* 左側欄位 */}
+        {/* 表單 */}
+        <div style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+          gap: "30px",
+        }}>
+          {/* 左欄 */}
           <div>
-            <div className="form-group" style={{ marginBottom: "20px" }}>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "8px",
-                  fontSize: "15px",
-                  fontWeight: "500",
-                }}
-              >
-                使用者類型 <span style={{ color: "#ff7878" }}>*</span>
+            {/* 工作角色 */}
+            <div style={{ marginBottom: "20px" }}>
+              <label style={{ display: "block", marginBottom: "8px", fontSize: "15px", fontWeight: "500" }}>
+                您的工作角色 <span style={{ color: "#ff7878" }}>*</span>
               </label>
-              <select
-                value={userType}
-                onChange={(e) => setUserType(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "12px 15px",
-                  borderRadius: "8px",
-                  border: "1px solid rgba(255, 255, 255, 0.2)",
-                  backgroundColor:
-                    isEditing || !selectedHabitId
-                      ? "rgba(255, 255, 255, 0.95)"
-                      : "rgba(255, 255, 255, 0.1)",
-                  color: isEditing || !selectedHabitId ? "#333" : "white",
-                  fontSize: "15px",
-                  transition: "all 0.3s ease",
-                  outline: "none",
-                  boxShadow:
-                    isEditing || !selectedHabitId
-                      ? "0 2px 8px rgba(0, 0, 0, 0.1)"
-                      : "none",
-                }}
-                disabled={selectedHabitId && !isEditing}
-              >
-                <option value="">請選擇</option>
-                <option value="perfectionist">完美主義者</option>
-                <option value="dreamer">夢想家</option>
-                <option value="worrier">杞人憂天者</option>
-                <option value="crisis-maker">死到臨頭</option>
-              </select>
-            </div>
-
-            <div className="form-group" style={{ marginBottom: "20px" }}>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "8px",
-                  fontSize: "15px",
-                  fontWeight: "500",
-                }}
-              >
-                現在做事頻率 <span style={{ color: "#ff7878" }}>*</span>
-              </label>
-              <select
-                value={currentWorkingF}
-                onChange={(e) => setCurrentWorkingF(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "12px 15px",
-                  borderRadius: "8px",
-                  border: "1px solid rgba(255, 255, 255, 0.2)",
-                  backgroundColor:
-                    isEditing || !selectedHabitId
-                      ? "rgba(255, 255, 255, 0.95)"
-                      : "rgba(255, 255, 255, 0.1)",
-                  color: isEditing || !selectedHabitId ? "#333" : "white",
-                  fontSize: "15px",
-                  transition: "all 0.3s ease",
-                  outline: "none",
-                  boxShadow:
-                    isEditing || !selectedHabitId
-                      ? "0 2px 8px rgba(0, 0, 0, 0.1)"
-                      : "none",
-                }}
-                disabled={selectedHabitId && !isEditing}
-              >
-                <option value="">請選擇目前做事頻率</option>
-                <option value="不規律，偶爾進行">不規律，偶爾進行</option>
-                <option value="每月1-2次">每月1-2次</option>
-                <option value="每月3-4次">每月3-4次</option>
-                <option value="每週1次">每週1次</option>
-                <option value="每週2-3次">每週2-3次</option>
-                <option value="每週4-5次">每週4-5次</option>
-                <option value="每天1次">每天1次</option>
-                <option value="每天多次">每天多次</option>
-              </select>
-              <div
-                style={{
-                  fontSize: "12px",
-                  color: "rgba(255, 255, 255, 0.6)",
-                  marginTop: "5px",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-              >
-                <span style={{ marginRight: "5px" }}>💡</span>
-                選擇您目前執行此活動的頻率
+              <input
+                type="text"
+                value={workRole}
+                onChange={(e) => setWorkRole(e.target.value)}
+                placeholder="例如：雲端助理架構師、後端工程師、PM"
+                style={inputStyle(editable)}
+                disabled={!editable}
+              />
+              <div style={{ fontSize: "12px", color: "rgba(255, 255, 255, 0.6)", marginTop: "5px" }}>
+                💡 讓 AI 了解您的專業背景，提供更適合的任務建議
               </div>
             </div>
 
-            <div className="form-group" style={{ marginBottom: "20px" }}>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "8px",
-                  fontSize: "15px",
-                  fontWeight: "500",
-                }}
-              >
-                理想做事頻率 <span style={{ color: "#ff7878" }}>*</span>
+            {/* 每天可投入時間 */}
+            <div style={{ marginBottom: "20px" }}>
+              <label style={{ display: "block", marginBottom: "8px", fontSize: "15px", fontWeight: "500" }}>
+                每天可投入學習/Side Project 的時間 <span style={{ color: "#ff7878" }}>*</span>
               </label>
-              <select
-                value={idealWorkingF}
-                onChange={(e) => setIdealWorkingF(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "12px 15px",
-                  borderRadius: "8px",
-                  border: "1px solid rgba(255, 255, 255, 0.2)",
-                  backgroundColor:
-                    isEditing || !selectedHabitId
-                      ? "rgba(255, 255, 255, 0.95)"
-                      : "rgba(255, 255, 255, 0.1)",
-                  color: isEditing || !selectedHabitId ? "#333" : "white",
-                  fontSize: "15px",
-                  transition: "all 0.3s ease",
-                  outline: "none",
-                  boxShadow:
-                    isEditing || !selectedHabitId
-                      ? "0 2px 8px rgba(0, 0, 0, 0.1)"
-                      : "none",
-                }}
-                disabled={selectedHabitId && !isEditing}
-              >
-                <option value="">請選擇理想做事頻率</option>
-                <option value="每月1-2次">每月1-2次</option>
-                <option value="每月3-4次">每月3-4次</option>
-                <option value="每週1次">每週1次</option>
-                <option value="每週2-3次">每週2-3次</option>
-                <option value="每週4-5次">每週4-5次</option>
-                <option value="每天1次">每天1次</option>
-                <option value="每天2次">每天2次</option>
-                <option value="每天3次以上">每天3次以上</option>
+              <select value={dailyTime} onChange={(e) => setDailyTime(e.target.value)}
+                style={inputStyle(editable)} disabled={!editable}>
+                <option value="">請選擇</option>
+                <option value="30分鐘以內">30 分鐘以內</option>
+                <option value="30分鐘-1小時">30 分鐘 ~ 1 小時</option>
+                <option value="1-2小時">1 ~ 2 小時</option>
+                <option value="2-3小時">2 ~ 3 小時</option>
+                <option value="3小時以上">3 小時以上</option>
+                <option value="週末集中">平日沒空，週末集中處理</option>
               </select>
-              <div
-                style={{
-                  fontSize: "12px",
-                  color: "rgba(255, 255, 255, 0.6)",
-                  marginTop: "5px",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-              >
-                <span style={{ marginRight: "5px" }}>✨</span>
-                選擇您希望達成的理想頻率
+              <div style={{ fontSize: "12px", color: "rgba(255, 255, 255, 0.6)", marginTop: "5px" }}>
+                ⏰ AI 會根據您的可用時間來安排每日任務量
               </div>
             </div>
 
-            <div className="form-group" style={{ marginBottom: "20px" }}>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "8px",
-                  fontSize: "15px",
-                  fontWeight: "500",
-                }}
-              >
-                學習方式 <span style={{ color: "#ff7878" }}>*</span>
+            {/* 任務節奏偏好 */}
+            <div style={{ marginBottom: "20px" }}>
+              <label style={{ display: "block", marginBottom: "8px", fontSize: "15px", fontWeight: "500" }}>
+                偏好的任務節奏 <span style={{ color: "#ff7878" }}>*</span>
               </label>
-              <select
-                value={learningType}
-                onChange={(e) => setLearningType(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "12px 15px",
-                  borderRadius: "8px",
-                  border: "1px solid rgba(255, 255, 255, 0.2)",
-                  backgroundColor:
-                    isEditing || !selectedHabitId
-                      ? "rgba(255, 255, 255, 0.95)"
-                      : "rgba(255, 255, 255, 0.1)",
-                  color: isEditing || !selectedHabitId ? "#333" : "white",
-                  fontSize: "15px",
-                  transition: "all 0.3s ease",
-                  outline: "none",
-                  boxShadow:
-                    isEditing || !selectedHabitId
-                      ? "0 2px 8px rgba(0, 0, 0, 0.1)"
-                      : "none",
-                }}
-                disabled={selectedHabitId && !isEditing}
-              >
+              <select value={taskPace} onChange={(e) => setTaskPace(e.target.value)}
+                style={inputStyle(editable)} disabled={!editable}>
                 <option value="">請選擇</option>
-                <option value="look">視覺學習</option>
-                <option value="hear">聽覺學習</option>
-                <option value="read/write">閱讀/寫作練習</option>
-                <option value="active">動覺學習</option>
+                <option value="少量多餐">少量多餐 — 每天做一點，持續推進</option>
+                <option value="集中衝刺">集中衝刺 — 一次專注做完一大塊</option>
+                <option value="混合模式">混合模式 — 平日做小任務，週末衝刺大任務</option>
+                <option value="彈性安排">彈性安排 — 依當天狀況決定</option>
               </select>
+              <div style={{ fontSize: "12px", color: "rgba(255, 255, 255, 0.6)", marginTop: "5px" }}>
+                🎯 影響任務的分配方式和每日任務數量
+              </div>
+            </div>
+
+            {/* 學習資源偏好 */}
+            <div style={{ marginBottom: "20px" }}>
+              <label style={{ display: "block", marginBottom: "8px", fontSize: "15px", fontWeight: "500" }}>
+                偏好的學習資源類型 <span style={{ color: "#ff7878" }}>*</span>
+              </label>
+              <select value={learningResource} onChange={(e) => setLearningResource(e.target.value)}
+                style={inputStyle(editable)} disabled={!editable}>
+                <option value="">請選擇</option>
+                <option value="官方文件">官方文件 (AWS Docs, MDN 等)</option>
+                <option value="影片教學">影片教學 (YouTube, Udemy 等)</option>
+                <option value="實作Lab">實作 Lab / Workshop (手把手操作)</option>
+                <option value="部落格文章">技術部落格 / 教學文章</option>
+                <option value="混合學習">以上都好，混合學習</option>
+              </select>
+              <div style={{ fontSize: "12px", color: "rgba(255, 255, 255, 0.6)", marginTop: "5px" }}>
+                📚 AI 推薦學習資源時會優先推薦您偏好的類型
+              </div>
             </div>
           </div>
 
-          {/* 右側欄位 */}
+          {/* 右欄 */}
           <div>
-            <div className="form-group" style={{ marginBottom: "20px" }}>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: "8px",
-                  fontSize: "15px",
-                  fontWeight: "500",
-                }}
-              >
-                額外補充
+            <div style={{ marginBottom: "20px" }}>
+              <label style={{ display: "block", marginBottom: "8px", fontSize: "15px", fontWeight: "500" }}>
+                目前想加強的領域 & 遇到的困難
               </label>
               <textarea
-                value={optional}
-                onChange={(e) => setOptional(e.target.value)}
-                placeholder="請提供以下額外資訊，有助於更好地為您客製化目標分解：
-              1. 活動具體內容：例如「閱讀專業書籍」、「進行體能訓練」
-              2. 完成活動時長：每次預計花費多少時間（分鐘或小時）
-              3. 遇到的困難：例如「注意力不集中」、「容易半途放棄」
-              4. 環境限制：例如「工作忙碌，時間不固定」
-              5. 預期效果：您希望通過培養此習慣達到什麼目標"
+                value={focusAreas}
+                onChange={(e) => setFocusAreas(e.target.value)}
+                placeholder={"例如：\n• 想加強：AWS 網路架構 (VPC, Transit Gateway)、IaC (Terraform)\n• 困難：對 Control Tower 和 Landing Zone 不熟悉\n• 目前在做：幫客戶規劃雲端架構遷移\n• 已有證照/經驗：SAA, SAP, DEA 等"}
                 style={{
-                  width: "100%",
-                  height: "212px",
-                  padding: "12px 15px",
-                  borderRadius: "8px",
-                  border: "1px solid rgba(255, 255, 255, 0.2)",
-                  backgroundColor:
-                    isEditing || !selectedHabitId
-                      ? "rgba(255, 255, 255, 0.95)"
-                      : "rgba(255, 255, 255, 0.1)",
-                  color: isEditing || !selectedHabitId ? "#333" : "white",
-                  fontSize: "15px",
-                  lineHeight: "1.5",
+                  ...inputStyle(editable),
+                  height: "280px",
+                  lineHeight: "1.6",
                   resize: "none",
-                  transition: "all 0.3s ease",
-                  outline: "none",
-                  boxShadow:
-                    isEditing || !selectedHabitId
-                      ? "0 2px 8px rgba(0, 0, 0, 0.1)"
-                      : "none",
                 }}
-                disabled={selectedHabitId && !isEditing}
+                disabled={!editable}
               />
-              <div
-                style={{
-                  fontSize: "12px",
-                  color: "rgba(255, 255, 255, 0.6)",
-                  marginTop: "5px",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-              >
-                <span style={{ marginRight: "5px" }}>📝</span>
-                結構化的補充資訊有助於系統更精準地為您分解目標
+              <div style={{ fontSize: "12px", color: "rgba(255, 255, 255, 0.6)", marginTop: "5px" }}>
+                📝 越具體越好！AI 會根據這些資訊調整任務難度和推薦內容
               </div>
             </div>
           </div>
-        </div> {/* Close the grid layout div here */}
+        </div>
 
-        {/* 資料格式說明卡片 */}
-        <div
-          style={{
-            backgroundColor: "rgba(100, 100, 180, 0.15)",
-            borderRadius: "10px",
-            padding: "15px",
-            marginTop: "20px",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              marginBottom: "10px",
-            }}
-          >
+        {/* 說明卡片 */}
+        <div style={{
+          backgroundColor: "rgba(100, 100, 180, 0.15)",
+          borderRadius: "10px", padding: "15px", marginTop: "20px",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
             <span style={{ fontSize: "18px", marginRight: "10px" }}>ℹ️</span>
-            <span style={{ fontWeight: "500", fontSize: "16px" }}>
-              為什麼格式很重要？
-            </span>
+            <span style={{ fontWeight: "500", fontSize: "16px" }}>這些資訊怎麼被使用？</span>
           </div>
-          <p
-            style={{
-              margin: "0",
-              fontSize: "14px",
-              lineHeight: "1.5",
-              color: "rgba(255, 255, 255, 0.8)",
-            }}
-          >
-            您的輸入將作為AI模型的提示，用於客製化目標分解。標準化的頻率格式和詳細的額外資訊能幫助系統更精確地理解您的習慣模式，進而提供更符合您需求的目標分解建議。
+          <p style={{
+            margin: "0", fontSize: "14px", lineHeight: "1.5",
+            color: "rgba(255, 255, 255, 0.8)",
+          }}>
+            當您建立新的專案目標時，AI 會參考您的工作角色、可用時間和學習偏好，將大目標拆解成適合您節奏的小任務，
+            並推薦對應的學習資源。您可以隨時回來修改這些設定。
           </p>
         </div>
 
-        {/* 底部區域 - 必填欄位提示和按鈕 */}
-        <div
-          style={{
-            marginTop: "20px",
-            paddingTop: "20px",
-            borderTop: "1px solid rgba(255, 255, 255, 0.1)",
-          }}
-        >
-          <div
-            style={{
-              color: "rgba(255, 255, 255, 0.6)",
-              fontSize: "13px",
-              marginBottom: "20px",
-            }}
-          >
+        {/* 底部按鈕 */}
+        <div style={{
+          marginTop: "20px", paddingTop: "20px",
+          borderTop: "1px solid rgba(255, 255, 255, 0.1)",
+        }}>
+          <div style={{ color: "rgba(255, 255, 255, 0.6)", fontSize: "13px", marginBottom: "20px" }}>
             <span style={{ color: "#ff7878" }}>*</span> 標記為必填欄位
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "15px",
-            }}
-          >
-            <button
-              onClick={resetForm}
-              style={{
-                backgroundColor: "rgba(144, 164, 174, 0.1)",
-                border: "1px solid rgba(255, 255, 255, 0.2)",
-                padding: "0 20px",
-                height: "44px",
-                color: "white",
-                borderRadius: "8px",
-                fontWeight: "500",
-                transition: "all 0.2s ease",
-                opacity: !isEditing ? 0.5 : 1,
-                cursor: !isEditing ? "not-allowed" : "pointer",
-              }}
-              onPointerDown={(e) =>
-                isEditing && (e.currentTarget.style.transform = "scale(0.97)")
-              }
-              onPointerUp={(e) =>
-                isEditing && (e.currentTarget.style.transform = "scale(1)")
-              }
-              disabled={!isEditing}
-            >
-              🔄 清空表單
-            </button>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "15px" }}>
+            {!isNewUser && (
+              <button onClick={resetForm}
+                style={{
+                  backgroundColor: "rgba(144, 164, 174, 0.1)",
+                  border: "1px solid rgba(255, 255, 255, 0.2)",
+                  padding: "0 20px", height: "44px", color: "white",
+                  borderRadius: "8px", fontWeight: "500",
+                  opacity: !isEditing ? 0.5 : 1,
+                  cursor: !isEditing ? "not-allowed" : "pointer",
+                }}
+                disabled={!isEditing}
+              >
+                🔄 清空表單
+              </button>
+            )}
 
-            <button
-              onClick={handleUpdateHabits}
+            <button onClick={handleUpdateHabits}
               style={{
-                backgroundColor: isEditing
-                  ? "rgba(100, 180, 100, 0.3)"
-                  : "rgba(100, 100, 180, 0.3)",
+                backgroundColor: isEditing ? "rgba(100, 180, 100, 0.3)" : "rgba(100, 100, 180, 0.3)",
                 border: "1px solid rgba(255, 255, 255, 0.2)",
-                padding: "0 20px",
-                height: "44px",
-                color: "white",
-                borderRadius: "8px",
-                fontWeight: "500",
+                padding: "0 20px", height: "44px", color: "white",
+                borderRadius: "8px", fontWeight: "500",
                 transition: "all 0.2s ease",
                 boxShadow: "0 2px 10px rgba(0, 0, 0, 0.1)",
+                cursor: "pointer",
               }}
-              onPointerDown={(e) =>
-                (e.currentTarget.style.transform = "scale(0.97)")
-              }
-              onPointerUp={(e) => (e.currentTarget.style.transform = "scale(1)")}
             >
-              {isEditing ? "💾 儲存變更" : "✏️ 編輯習慣"}
+              {isNewUser ? "🚀 開始使用" : isEditing ? "💾 儲存變更" : "✏️ 編輯設定"}
             </button>
           </div>
-
-          {isEditing && (
-            <div
-              style={{
-                marginTop: "15px",
-                fontSize: "13px",
-                color: "rgba(255, 255, 255, 0.7)",
-                backgroundColor: "rgba(100, 180, 100, 0.1)",
-                padding: "8px 12px",
-                borderRadius: "6px",
-                display: "flex",
-                alignItems: "center",
-              }}
-            >
-              <span style={{ marginRight: "8px" }}>ℹ️</span>
-              {selectedHabitId
-                ? "正在編輯您現有的習慣資料"
-                : "您尚未建立習慣資料，儲存後將建立新習慣"}
-            </div>
-          )}
         </div>
       </div>
     </div>
   </div>
 );
 }
-
 
 export default WorkingHabitsPage;

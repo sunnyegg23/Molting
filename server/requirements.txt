@@ -1,9 +1,9 @@
 Flask>=2.0
 firebase-admin>=6.0
 flask-cors>=3.0
-mistralai>=0.3.0
-dotenv
-langchain-mistralai
+google-genai>=1.0.0
+python-dotenv
+langchain-google-genai
 langchain
 langchain-community
 langgraph

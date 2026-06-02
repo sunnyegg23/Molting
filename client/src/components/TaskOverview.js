@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import '../css/TaskOverview.css';
 import Navbar from '../components/Navbar';
 import { useParams, useNavigate } from 'react-router-dom';
 import moment from 'moment';
 
 function TaskOverview() {
-
+    const { userId } = useAuth();
     const {goalId} = useParams();
     const navigate = useNavigate();
     const [date, setDate] = useState(new Date());
@@ -33,7 +34,7 @@ function TaskOverview() {
         const fetchData = async () => {
             try {
                 setLoading(true);
-                const userId = "user123";
+                // userId from useAuth()
 
                 console.log('初始加載執行，goalId:', goalId);
                 isInitialLoad.current = true;
@@ -64,7 +65,7 @@ function TaskOverview() {
             const fetchData = async () => {
                 try {
                     setLoading(true);
-                    const userId = "user123";
+                    // userId from useAuth()
                     await fetchGoalData(userId, goalId);
                 } catch (error) {
                     console.error('資料獲取錯誤:', error);

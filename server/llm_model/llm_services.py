@@ -2,14 +2,15 @@
 import os
 import json
 from datetime import datetime
-from mistralai import Mistral
+from google import genai
 from flask import jsonify
 from dotenv import load_dotenv
 
 load_dotenv()
 
-# 初始化 Mistral 客戶端
-client = Mistral(api_key=os.getenv("MISTRAL_API_KEY"))
+# 初始化 Gemini 客戶端
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+GEMINI_MODEL = "gemini-2.5-flash"
 
 
 def generate_structured_output(
@@ -97,18 +98,17 @@ eventDescription: "{event_description}"
             Description: {event_description}
             {habits_summary}"""
 
-        # 呼叫 Mistral API
-        response = client.chat.complete(
-            model="open-mistral-nemo",
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt}
-            ],
-            response_format={"type": "json_object"}
+        # 呼叫 Gemini API
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=f"{system_prompt}\n\n{user_prompt}",
+            config={
+                "response_mime_type": "application/json",
+            }
         )
 
         # 解析 JSON
-        result = json.loads(response.choices[0].message.content)
+        result = json.loads(response.text)
 
         # 驗證時間區間
         for task in result.get('tasks', []):

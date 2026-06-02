@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef} from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import Navbar from '../components/Navbar';
 import '../css/TaskOverview.css';
 import moment from 'moment';
@@ -6,6 +7,7 @@ import Select from 'react-select';
 import { Toast } from 'primereact/toast';
 
 function SelfSpace() {
+  const { userId } = useAuth();
   const toast = useRef(null);
   const [selectedGoalId, setSelectedGoalId] = useState('');
   const [allGoals, setAllGoals] = useState([]);
@@ -20,7 +22,7 @@ function SelfSpace() {
   
   const API_BASE_URL = 'http://localhost:5000/api';
   const FILE_BASE_URL = 'http://localhost:5000'; // 用來拼接檔案連結
-  const userId = "user123";
+  // userId from useAuth()
 
 
   useEffect(() => {
